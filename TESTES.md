@@ -1,106 +1,28 @@
+# Testes da semana 04
 
-# Testes Manuais da API de Chamados
+Execução em 14/12/2026 no GitHub Codespaces, com Python 3.14.2. As dependências foram instaladas com `uv sync --locked`, e o banco foi criado com `uv run flask --app app init-db` em uma cópia temporária do projeto.
 
-## Ambiente de testes
+Usei `urllib.request` como cliente HTTP para testar a API Flask em execução. Nos reinícios, encerrei o processo do Flask e iniciei outro no mesmo diretório para reutilizar o arquivo SQLite.
 
-- Data: 05/12/2026
-- Ambiente: GitHub Codespaces
-- Ferramenta: Swagger UI (Flasgger)
-- Armazenamento: Em memória
-- Atividade: Semana 03
+## Dados usados
 
-## Resultados
+- Chamado A. Título `Impressora sem conexao`, descrição `A impressora do laboratorio nao aparece na rede.`, solicitante `Ana` e prioridade `media`.
+- Chamado B. Título `Rede lenta`, descrição `Acesso instavel`, solicitante `Bruno` e prioridade `alta`.
+- Atualização do chamado A. Título `Impressora conectada`, descrição `Conexao restabelecida`, solicitante `Carla`, prioridade `baixa` e status `resolvido`.
 
-| Teste | Operação | Resultado esperado | Resultado observado | Situação |
-|---|---|---|---|---|
-| 1 | GET /chamados | 200 e array vazio | 200 e [] | Sucesso |
-| 2 | POST /chamados (dois cadastros) | 201, IDs distintos e status aberto | 201 em ambos, IDs 1 e 2 e status aberto | Sucesso |
-| 3 | GET /chamados | 200 e dois registros | 200 com os dois chamados cadastrados | Sucesso |
-| 4 | GET /chamados/1 e GET /chamados/2 | 200 e dados correspondentes | 200 em ambas as consultas | Sucesso |
-| 5 | PUT /chamados/1 | 200, campos atualizados e ID preservado | 200, dados atualizados e ID 1 mantido | Sucesso |
-| 6 | GET /chamados/1 e GET /chamados/2 | Primeiro atualizado e segundo preservado | 200 em ambas, com os dados esperados | Sucesso |
-| 7 | DELETE /chamados/1 | 204 sem corpo | 204 sem corpo | Sucesso |
-| 8 | GET /chamados/1 | 404 e mensagem JSON | 404 com mensagem "Chamado não encontrado" | Sucesso |
-| 9 | GET /chamados | 200, apenas o segundo chamado | 200 com apenas o chamado de ID 2 | Sucesso |
-| 10 | PUT /chamados/999 e DELETE /chamados/999 | 404 em ambas, sem alterar os registros | 404 em ambas e segundo chamado preservado | Sucesso |
+As rotas com identificador usaram os IDs retornados pelos cadastros. Nesta execução, o SQLite retornou `1` para A e `2` para B.
 
-## JSON utilizados nos testes
+## Resultados observados
 
-### Cadastro do primeiro chamado
-
-POST /chamados
-
-```json
-{
-  "titulo": "Computador não liga",
-  "descricao": "Computador do setor administrativo não liga",
-  "solicitante": "Felipe",
-  "prioridade": "alta"
-}
-```
-
-Resultado: HTTP 201, ID 1 e status aberto.
-
-### Cadastro do segundo chamado
-
-POST /chamados
-
-```json
-{
-  "titulo": "Impressora offline",
-  "descricao": "Impressora não está conectada à rede",
-  "solicitante": "Maria",
-  "prioridade": "media"
-}
-```
-
-Resultado: HTTP 201, ID 2 e status aberto.
-
-### Atualização do primeiro chamado
-
-PUT /chamados/1
-
-```json
-{
-  "titulo": "Computador reparado",
-  "descricao": "Fonte de alimentação substituída",
-  "solicitante": "Felipe",
-  "status": "resolvido",
-  "prioridade": "baixa"
-}
-```
-
-Resultado: HTTP 200, campos atualizados e ID original preservado.
-
-### Atualização de chamado inexistente
-
-PUT /chamados/999
-
-```json
-{
-  "titulo": "Computador reparado",
-  "descricao": "Fonte de alimentação substituída",
-  "solicitante": "Felipe",
-  "status": "resolvido",
-  "prioridade": "baixa"
-}
-```
-
-Resultado: HTTP 404.
-
-### Resposta para chamado inexistente
-
-```json
-{
-  "mensagem": "Chamado não encontrado"
-}
-```
-
-## Conclusão
-
-Todos os dez cenários foram executados com sucesso pela
-Swagger UI. A API apresentou o comportamento esperado nas
-operações de cadastro, listagem, consulta, atualização e
-exclusão, preservando a integridade dos registros em memória.
-
-Não foram identificadas falhas durante a execução dos testes.
+| Etapa | Requisição ou ação | Resultado |
+| --- | --- | --- |
+| Banco recém-criado | `GET /chamados` | **200** com `[]`. |
+| Documentação | `GET /apidocs/` e `GET /apispec_1.json` | **200** nos dois endereços. O HTML continha a interface Swagger, e a especificação listou os cinco métodos do CRUD. A resposta 204 da exclusão estava documentada sem esquema de corpo. |
+| Cadastro e listagem | `POST /chamados` para A e B, depois `GET /chamados` | **201** em cada cadastro, com IDs distintos e status `aberto`, inclusive quando o corpo do cadastro de A enviou `resolvido`. A listagem retornou **200** com A e B. |
+| Primeiro reinício | `GET /chamados/{id}` para A e B | **200** para ambos, com os dados originais. |
+| Validação | Cadastro com campos inválidos, cadastro com JSON malformado, cadastro com texto simples e atualização de A sem status | **400**, **400**, **415** e **400**, respectivamente. A consulta seguinte confirmou que A manteve os dados originais. |
+| Atualização | `PUT /chamados/{id}` para A, incluindo no corpo o ID de B, depois consulta de B | **200** com os cinco campos atualizados e o ID original de A. B manteve seus dados. |
+| Segundo reinício | Consultas de A e B | **200** com os novos dados de A e os dados originais de B. |
+| Exclusão | `DELETE /chamados/{id}` para A, depois consulta de B | **204** com corpo vazio. B continuou acessível com **200** e preservou os dados. |
+| Terceiro reinício | `GET`, `PUT` e `DELETE` para o ID excluído, depois `GET /chamados` | As três operações retornaram **404** com `{"mensagem": "Chamado não encontrado"}`. A listagem retornou **200** com apenas B. |
+| Nova inicialização | Executar `init-db` novamente, iniciar a API e listar | O comando foi concluído com sucesso e `GET /chamados` retornou **200** com B intacto. |
