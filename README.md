@@ -1,5 +1,9 @@
 # API de chamados de suporte
 
+**Nome:** Felipe Alves Bezerra Neto
+
+**Matrícula:** 2025017048
+
 API Flask para cadastrar, listar, consultar, atualizar e excluir chamados de suporte. Os dados são armazenados em SQLite e permanecem disponíveis entre reinícios da API.
 
 ## Instalação e execução
